@@ -1,0 +1,6 @@
+name: astrbot_plugin_llm_table_analytics
+display_name: LLM Table Analytics
+desc: 基于 MLSys 2025 论文，通过行/字段重排优化 KV Cache 复用，低成本批量 LLM 表格数据分析
+version: v1.0.0
+author: EterUltimate
+repo: https://github.com/EterUltimate/astrbot-plugin-llm-table-analytics

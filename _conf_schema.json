@@ -1,0 +1,37 @@
+[
+  {
+    "key": "chat_provider_id",
+    "label": "LLM Provider ID",
+    "type": "string",
+    "default": "",
+    "description": "用于数据分析的 LLM Provider ID，留空则使用默认 Provider"
+  },
+  {
+    "key": "max_concurrency",
+    "label": "最大并发数",
+    "type": "int",
+    "default": 5,
+    "description": "批量处理时的最大并发请求数"
+  },
+  {
+    "key": "max_retries",
+    "label": "最大重试次数",
+    "type": "int",
+    "default": 3,
+    "description": "单条请求失败时的最大重试次数"
+  },
+  {
+    "key": "similarity_metric",
+    "label": "相似度度量",
+    "type": "string",
+    "default": "jaccard",
+    "description": "行排序使用的相似度度量: jaccard, token_prefix, edit_distance"
+  },
+  {
+    "key": "batch_size",
+    "label": "批处理大小",
+    "type": "int",
+    "default": 20,
+    "description": "每批发送给 LLM 的行数"
+  }
+]
