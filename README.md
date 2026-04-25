@@ -1,105 +1,79 @@
-# LLM Table Analytics for AstrBot
+# KV Cache Optimizer for AstrBot
 
 基于 MLSys 2025 论文 **"Optimizing LLM Queries in Relational Data Analytics Workloads"** 实现的 AstrBot 插件。
 
-## 论文核心思想
+## 核心思路
 
-在关系型数据分析场景（如分类、实体提取、翻译等）中，对表格数据逐行调用 LLM 开销巨大。论文提出通过**行排序**和**字段排序**来最大化 **KV Cache 复用**，显著降低推理成本。
+论文发现：在批量 LLM 数据分析场景下，通过**重排输入消息顺序**最大化相邻消息间的 **token 前缀共享**，可以显著提高推理引擎（vLLM / SGLang）的 **KV Cache 复用率**，从而降低推理成本、提升吞吐。
 
-### 关键技术
-
-1. **行排序 (Row Reordering)**: 贪心算法将相似行排列在一起，最大化相邻请求间的公共 token 前缀
-2. **字段排序 (Field Reorder)**: 将跨行重复率高的字段排在前面，使连续请求共享更多前缀
-3. **KV Cache 感知 Prompt 构建**: 共享的 system prompt + 字段模板放在前面，逐行变化的数据放在最后
+本插件将这一思想工程化为通用 AstrBot 插件，支持：
+- **消息重排优化** — 贪心 / 聚类 / 顺序三种策略
+- **缓存命中率分析** — 量化优化效果
+- **批量 LLM 调用** — 并发控制 + 指数退避重试 + 自动重排
+- **多策略对比** — 直观对比不同策略的收益
 
 ## 安装
 
-将本插件文件夹复制到 AstrBot 的 `data/plugins/` 目录下，重启 AstrBot 即可。
+```bash
+# 通过 AstrBot 插件市场（待上架）
+# 或手动克隆到插件目录
+cd ~/.astrbot/data/plugins
+git clone https://github.com/EterUltimate/astrbot_plugin_llm_table_analytics.git
+```
 
 ## 命令
 
-### `/table_analyze` — 分析表格
-
-```
-/table_analyze <文件路径> [任务名] [--参数]
-```
-
-**示例:**
-```
-/table_analyze data.csv classification --categories=positive,negative,neutral
-/table_analyze reviews.xlsx sentiment_analysis
-/table_analyze products.csv entity_extraction --extract_fields=name,price,category
-/table_analyze news.csv summarization
-```
-
-**支持的任务:**
-- `classification` — 文本分类
-- `entity_extraction` — 实体/信息提取
-- `sentiment_analysis` — 情感分析
-- `translation` — 翻译
-- `summarization` — 摘要
-- `deduplication` — 重复检测
-- `data_cleaning` — 数据清洗
-- `key_info_extraction` — 关键信息提取
-
-**支持的文件格式:**
-- CSV (自动检测编码)
-- Excel (.xlsx / .xls)
-- JSON / JSON Lines
-- TSV
-
-### `/table_tasks` — 列出可用任务
-
-```
-/table_tasks
-```
-
-### `/table_preview` — 预览表格
-
-```
-/table_preview <文件路径> [行数]
-```
+| 命令 | 说明 |
+|------|------|
+| `/kvcache_reorder [strategy]` | 消息重排优化 |
+| `/kvcache_analyze` | 缓存命中率分析 |
+| `/kvcache_batch [task]` | 批量 LLM 调用 |
+| `/kvcache_compare` | 多策略对比 |
+| `/kvcache_help` | 帮助信息 |
 
 ## 配置
 
-在 AstrBot WebUI 的插件配置中设置:
+在 AstrBot 管理面板或 `_conf_schema.json` 中配置：
 
-| 配置项 | 说明 | 默认值 |
-|--------|------|--------|
-| `chat_provider_id` | LLM Provider ID | (自动使用默认) |
-| `max_concurrency` | 最大并发请求数 | 5 |
-| `max_retries` | 单条请求最大重试次数 | 3 |
-| `similarity_metric` | 行排序相似度度量 | `jaccard` |
-| `batch_size` | 每批处理行数 | 20 |
+```json
+{
+  "metric": "token_prefix",
+  "strategy": "greedy",
+  "max_concurrency": 5,
+  "max_retries": 3,
+  "system_prompt": ""
+}
+```
 
 ## 项目结构
 
 ```
 astrbot_plugin_llm_table_analytics/
-├── main.py                  # 插件入口
-├── metadata.yaml            # 插件元数据
-├── _conf_schema.json        # 配置 Schema
-├── README.md
-├── optimizer/               # 核心优化算法
-│   ├── row_reorder.py       # 行排序（论文核心）
-│   ├── field_reorder.py     # 字段排序（论文核心）
-│   ├── prompt_builder.py    # KV Cache 感知的 Prompt 构建
-│   └── similarity.py        # 相似度度量
-├── processor/               # 处理引擎
-│   ├── batch_processor.py   # 批量处理（并发控制、重试）
-│   └── task_registry.py     # 任务模板注册表
-└── utils/                   # 工具
-    ├── table_loader.py      # 表格加载（CSV/Excel/JSON）
-    └── result_formatter.py  # 结果格式化
+├── main.py                 # 插件入口（AstrBot 命令注册）
+├── metadata.yaml           # 插件元数据
+├── _conf_schema.json       # 配置 Schema
+├── core/                   # 核心算法
+│   ├── message_reorder.py  # 消息重排（贪心/聚类）
+│   ├── prompt_builder.py   # KV Cache 感知 Prompt 构建
+│   └── similarity.py       # 相似度计算（Jaccard/Token Prefix/编辑距离）
+├── pipeline/               # 调用管道
+│   ├── cache_optimizer.py  # 优化引擎编排
+│   └── batch_engine.py     # 批量调用引擎（并发+重试）
+└── utils/                  # 工具
+    └── result_formatter.py # 结果格式化输出
 ```
 
-## 引用
+## 论文引用
 
 ```bibtex
 @inproceedings{liu2025optimizing,
   title={Optimizing LLM Queries in Relational Data Analytics Workloads},
   author={Liu, Shu and Biswal, Asim and Kamsetty, Amog and Cheng, Audrey and Schroeder, Luis Gaspar and Patel, Liana and Cao, Shiyi and Mo, Xiangxi and Stoica, Ion and Gonzalez, Joseph E. and Zaharia, Matei},
-  booktitle={Proceedings of Machine Learning and Systems (MLSys)},
+  booktitle={MLSys},
   year={2025}
 }
 ```
+
+## License
+
+MIT

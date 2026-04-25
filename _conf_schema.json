@@ -1,37 +1,40 @@
-[
-  {
-    "key": "chat_provider_id",
-    "label": "LLM Provider ID",
-    "type": "string",
-    "default": "",
-    "description": "用于数据分析的 LLM Provider ID，留空则使用默认 Provider"
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "type": "object",
+  "title": "KV Cache Optimizer Config",
+  "description": "基于 MLSys 2025 论文的 KV Cache 优化器配置",
+  "properties": {
+    "metric": {
+      "type": "string",
+      "enum": ["token_prefix", "jaccard", "edit_distance"],
+      "default": "token_prefix",
+      "description": "消息相似度度量方式"
+    },
+    "strategy": {
+      "type": "string",
+      "enum": ["greedy", "cluster", "sequential"],
+      "default": "greedy",
+      "description": "默认消息重排策略"
+    },
+    "max_concurrency": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 20,
+      "default": 5,
+      "description": "批量调用最大并发数"
+    },
+    "max_retries": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 10,
+      "default": 3,
+      "description": "单条请求最大重试次数"
+    },
+    "system_prompt": {
+      "type": "string",
+      "default": "",
+      "description": "默认系统提示词（作为共享前缀）"
+    }
   },
-  {
-    "key": "max_concurrency",
-    "label": "最大并发数",
-    "type": "int",
-    "default": 5,
-    "description": "批量处理时的最大并发请求数"
-  },
-  {
-    "key": "max_retries",
-    "label": "最大重试次数",
-    "type": "int",
-    "default": 3,
-    "description": "单条请求失败时的最大重试次数"
-  },
-  {
-    "key": "similarity_metric",
-    "label": "相似度度量",
-    "type": "string",
-    "default": "jaccard",
-    "description": "行排序使用的相似度度量: jaccard, token_prefix, edit_distance"
-  },
-  {
-    "key": "batch_size",
-    "label": "批处理大小",
-    "type": "int",
-    "default": 20,
-    "description": "每批发送给 LLM 的行数"
-  }
-]
+  "additionalProperties": false
+}
