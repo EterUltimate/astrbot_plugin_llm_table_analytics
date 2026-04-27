@@ -1,17 +1,12 @@
 # -*- coding: utf-8 -*-
-"""pipeline — LLM 调用管道
+"""pipeline 包 — 调用管道模块"""
 
-提供 KV Cache 优化引擎和批量处理能力。
-"""
-
-from __future__ import annotations
-
-from .batch_engine import BatchEngine, BatchResult
 from .cache_optimizer import CacheOptimizer, CacheOptResult
+from .batch_engine import BatchEngine, BatchResult
 
 __all__ = [
-    "BatchEngine",
-    "BatchResult",
     "CacheOptimizer",
     "CacheOptResult",
+    "BatchEngine",
+    "BatchResult",
 ]

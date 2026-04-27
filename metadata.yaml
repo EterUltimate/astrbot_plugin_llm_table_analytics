@@ -1,6 +1,6 @@
-name: kv-cache-optimizer
-desc: "基于 MLSys 2025 论文的 KV Cache 优化器，通过消息重排最大化 LLM 批量调用的缓存复用率"
+name: kv-cache-optimizer-v2
+desc: "基于 MLSys 2025 论文的 KV Cache 优化器 v2，引入语义相似度、自适应策略、高级重排算法和缓存预热机制"
 help: "输入 /kvcache_help 查看帮助"
 author: EterUltimate
-version: "1.0.0"
+version: "2.0.0"
 repo: "https://github.com/EterUltimate/astrbot_plugin_llm_table_analytics"

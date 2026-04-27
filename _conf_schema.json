@@ -1,20 +1,20 @@
 {
   "$schema": "http://json-schema.org/draft-07/schema#",
   "type": "object",
-  "title": "KV Cache Optimizer Config",
-  "description": "基于 MLSys 2025 论文的 KV Cache 优化器配置",
+  "title": "KV Cache Optimizer v2 Config",
+  "description": "基于 MLSys 2025 论文的 KV Cache 优化器配置（重构版）",
   "properties": {
     "metric": {
       "type": "string",
       "enum": ["token_prefix", "jaccard", "edit_distance"],
       "default": "token_prefix",
-      "description": "消息相似度度量方式"
+      "description": "基础相似度度量方式"
     },
     "strategy": {
       "type": "string",
-      "enum": ["greedy", "cluster", "sequential"],
-      "default": "greedy",
-      "description": "默认消息重排策略"
+      "enum": ["auto", "greedy", "cluster", "sequential"],
+      "default": "auto",
+      "description": "默认消息重排策略（auto 为自动推荐）"
     },
     "max_concurrency": {
       "type": "integer",
@@ -30,10 +30,42 @@
       "default": 3,
       "description": "单条请求最大重试次数"
     },
+    "max_context_tokens": {
+      "type": "integer",
+      "minimum": 100,
+      "maximum": 16000,
+      "default": 4000,
+      "description": "单条 prompt 的最大 token 数"
+    },
     "system_prompt": {
       "type": "string",
       "default": "",
       "description": "默认系统提示词（作为共享前缀）"
+    },
+    "enable_prediction": {
+      "type": "boolean",
+      "default": true,
+      "description": "启用命中率预测和策略推荐"
+    },
+    "enable_warmup": {
+      "type": "boolean",
+      "default": true,
+      "description": "启用缓存预热机制"
+    },
+    "enable_semantic": {
+      "type": "boolean",
+      "default": true,
+      "description": "启用语义相似度计算"
+    },
+    "adaptive_concurrency": {
+      "type": "boolean",
+      "default": true,
+      "description": "启用自适应并发控制"
+    },
+    "history_file": {
+      "type": "string",
+      "default": "",
+      "description": "历史数据文件路径（留空使用默认路径）"
     }
   },
   "additionalProperties": false
